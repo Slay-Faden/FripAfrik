@@ -1,0 +1,53 @@
+{
+  "collections": {
+    "users": {
+      "description": "User profiles containing display names and email addresses",
+      "schema": {
+        "name": "string",
+        "email": "string",
+        "createdAt": "string"
+      }
+    },
+    "products": {
+      "description": "E-commerce fashion products listed by users on the marketplace",
+      "schema": {
+        "id": "string",
+        "title": "string",
+        "description": "string",
+        "price": "number",
+        "originalPrice": "number?",
+        "size": "string",
+        "brand": "string",
+        "condition": "string",
+        "category": "string",
+        "image": "string",
+        "seller": {
+          "id": "string",
+          "name": "string",
+          "avatar": "string",
+          "rating": "number",
+          "listingsCount": "number",
+          "responseTime": "string",
+          "verified": "boolean",
+          "location": "string"
+        },
+        "fabrics": "array",
+        "location": "string",
+        "views": "number",
+        "likes": "number",
+        "createdAt": "string"
+      }
+    },
+    "reviews": {
+      "description": "Product and boutique reviews",
+      "schema": {
+        "id": "string",
+        "sellerId": "string",
+        "rating": "number",
+        "userName": "string",
+        "comment": "string",
+        "createdAt": "string"
+      }
+    }
+  }
+}

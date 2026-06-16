@@ -12,6 +12,7 @@ import ProductListScreen from './components/ProductListScreen';
 import LandingPage from './components/LandingPage';
 import { Product, CartItem, BoutiqueReview, Seller } from './types';
 import { INITIAL_PRODUCTS, CATEGORIES, LOCATIONS, SELLERS, INITIAL_REVIEWS } from './data';
+import { syncProducts, syncReviews, addProductToFirestore, addReviewToFirestore } from './firebaseService';
 import { MapPin, SlidersHorizontal, ArrowUpDown, RefreshCw, Shirt, HelpCircle, Flame, CheckCircle, Info, Sofa, Search, Sparkles, Tag, X, Heart, Layers, Volume2, VolumeX, Home, User, BookOpen } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { playMarketSound, setGlobalMute, getGlobalMute } from './utils/audio';
@@ -365,6 +366,22 @@ export default function App() {
     );
   };
 
+  // Real-time Firebase Firestore synchronization
+  useEffect(() => {
+    const unsubscribeProducts = syncProducts((items) => {
+      setProducts(items);
+    });
+
+    const unsubscribeReviews = syncReviews((items) => {
+      setReviews(items);
+    });
+
+    return () => {
+      unsubscribeProducts();
+      unsubscribeReviews();
+    };
+  }, []);
+
   // Sync to localStorage
   useEffect(() => {
     localStorage.setItem('fripafrik_products', JSON.stringify(products));
@@ -398,6 +415,9 @@ export default function App() {
 
     const updatedReviews = [newReview, ...reviews];
     setReviews(updatedReviews);
+    addReviewToFirestore(newReview).catch((err) => {
+      console.error("Firestore add review failure:", err);
+    });
 
     // Recalculate average rating
     const sellerReviews = updatedReviews.filter(r => r.sellerId === sellerId);
@@ -546,6 +566,9 @@ export default function App() {
   // Add customized listed product
   const handleAddProduct = (newProduct: Product) => {
     setProducts((prev) => [newProduct, ...prev]);
+    addProductToFirestore(newProduct).catch((err) => {
+      console.error("Firestore add product failure:", err);
+    });
     addToast("Votre pépite est en ligne sur le marché ! 🚀", "success");
     triggerParticles("✨");
   };

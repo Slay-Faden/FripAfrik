@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper function to check if user is signed in
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Helper to check if user is the owner of the document
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Users collection: anyone can read, owner can write
+    match /users/{userId} {
+      allow read: if true;
+      allow write, update: if isOwner(userId);
+    }
+
+    // Products collection: anyone can read, anyone can list products
+    match /products/{productId} {
+      allow read: if true;
+      allow write, update, delete: if true; // Allows demo users to list/modify products
+    }
+
+    // Reviews collection: anyone can read, anyone can write reviews
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow write, update, delete: if true;
+    }
+  }
+}

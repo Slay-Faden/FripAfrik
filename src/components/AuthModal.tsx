@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Mail, User, ShieldCheck, Sparkles, LogIn, Lock, Eye, EyeOff, Key, MessageSquare } from 'lucide-react';
+import { auth, db } from '../firebase';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 
 interface AuthModalProps {
   onClose: () => void;
@@ -84,7 +87,7 @@ export default function AuthModal({ onClose, onSuccess, titleText }: AuthModalPr
     onClose();
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setInfo('');
@@ -99,8 +102,6 @@ export default function AuthModal({ onClose, onSuccess, titleText }: AuthModalPr
       return;
     }
 
-    const accounts = getRegisteredAccounts();
-
     if (isSignUp) {
       if (!name) {
         setError("Le nom ou pseudo est requis pour l'inscription.");
@@ -111,19 +112,37 @@ export default function AuthModal({ onClose, onSuccess, titleText }: AuthModalPr
         return;
       }
 
-      // Check if email already registered
-      if (accounts[email.toLowerCase()]) {
-        setError("Cette adresse email est déjà enregistrée. Veuillez vous connecter.");
-        return;
+      try {
+        setInfo("Création du compte sécurisé avec Firebase...");
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // Save user profile in Firestore
+        await setDoc(doc(db, 'users', user.uid), {
+          name: name,
+          email: email.toLowerCase(),
+          createdAt: new Date().toISOString()
+        });
+
+        // Save also to local credentials so UI matches seamlessly
+        registerAccount(email, name, password);
+
+        const userData = { email, name };
+        localStorage.setItem('fripafrik_user', JSON.stringify(userData));
+        onSuccess(userData);
+        onClose();
+      } catch (firebaseError: any) {
+        let errorMsg = firebaseError.message;
+        if (firebaseError.code === 'auth/email-already-in-use') {
+          errorMsg = "Cette adresse email est déjà enregistrée. Veuillez vous connecter.";
+        } else if (firebaseError.code === 'auth/weak-password') {
+          errorMsg = "Le mot de passe est trop faible.";
+        } else if (firebaseError.code === 'auth/invalid-email') {
+          errorMsg = "Veuillez saisir une adresse email valide.";
+        }
+        setError("Échec Firebase: " + errorMsg);
+        setInfo('');
       }
-
-      // Record credentials
-      registerAccount(email, name, password);
-
-      const userData = { email, name };
-      localStorage.setItem('fripafrik_user', JSON.stringify(userData));
-      onSuccess(userData);
-      onClose();
     } else {
       // Login with password
       if (!password) {
@@ -131,27 +150,61 @@ export default function AuthModal({ onClose, onSuccess, titleText }: AuthModalPr
         return;
       }
 
-      const existingAcc = accounts[email.toLowerCase()];
+      try {
+        setInfo("Connexion sécurisée en cours...");
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
 
-      if (!existingAcc) {
-        // Auto register to optimize interactive demo/UX
-        registerAccount(email, email.split('@')[0], password);
-        const userData = { email, name: email.split('@')[0] };
+        // Read user profile
+        const userDocRef = doc(db, 'users', user.uid);
+        const userDoc = await getDoc(userDocRef);
+        
+        let fetchedName = name || email.split('@')[0];
+        if (userDoc.exists()) {
+          fetchedName = userDoc.data().name || fetchedName;
+        }
+
+        const userData = { email, name: fetchedName };
         localStorage.setItem('fripafrik_user', JSON.stringify(userData));
         onSuccess(userData);
         onClose();
-        return;
-      }
+      } catch (firebaseError: any) {
+        // Fallback for demo users that might already be registered locally before Firebase got activated
+        const accounts = getRegisteredAccounts();
+        const existingAcc = accounts[email.toLowerCase()];
 
-      if (existingAcc.password && existingAcc.password !== password) {
-        setError("Mot de passe incorrect pour cette adresse email. S'il s'agit d'un oubli, utilisez la connexion par Code OTP ci-dessous !");
-        return;
-      }
+        if (existingAcc && existingAcc.password === password) {
+          // Sync existing local account in background to Firebase so it behaves cohesively!
+          try {
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const user = userCredential.user;
+            await setDoc(doc(db, 'users', user.uid), {
+              name: existingAcc.name,
+              email: email.toLowerCase(),
+              createdAt: new Date().toISOString()
+            });
+            const userData = { email, name: existingAcc.name };
+            localStorage.setItem('fripafrik_user', JSON.stringify(userData));
+            onSuccess(userData);
+            onClose();
+            return;
+          } catch (e) {
+            // Local fallback login directly
+            const userData = { email, name: existingAcc.name };
+            localStorage.setItem('fripafrik_user', JSON.stringify(userData));
+            onSuccess(userData);
+            onClose();
+            return;
+          }
+        }
 
-      const userData = { email, name: existingAcc.name || email.split('@')[0] };
-      localStorage.setItem('fripafrik_user', JSON.stringify(userData));
-      onSuccess(userData);
-      onClose();
+        let errorMsg = firebaseError.message;
+        if (firebaseError.code === 'auth/invalid-credential' || firebaseError.code === 'auth/wrong-password' || firebaseError.code === 'auth/user-not-found') {
+          errorMsg = "Email ou mot de passe incorrect.";
+        }
+        setError("Échec Firebase: " + errorMsg);
+        setInfo('');
+      }
     }
   };
 
