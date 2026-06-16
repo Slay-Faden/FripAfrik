@@ -1,0 +1,71 @@
+@import url('https://fonts.googleapis.com/css2?family=Alex+Brush&family=Caveat:wght@400..700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Space+Grotesk:wght@300..700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-brand-beige: #FAF6EE;
+  --color-brand-brown: #A98126;
+  --color-brand-cream: #EADEBF;
+  --color-brand-dark: #1F190F;
+  --color-brand-terracotta: #C99E32;
+  --color-brand-saffron: #E2C06B;
+  --color-brand-forest: #8F6918;
+  --color-brand-charcoal: #1F190F;
+  
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-signature: "Alex Brush", "Caveat", cursive;
+}
+
+/* Custom interactive styles & transparent button presets */
+.shopify-glass-btn {
+  background-color: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(169, 129, 38, 0.22);
+  color: #1F190F;
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.shopify-glass-btn:hover {
+  background-color: rgba(169, 129, 38, 0.08);
+  border-color: #A98126;
+  transform: translateY(-1.5px);
+  box-shadow: 0 10px 25px -5px rgba(169, 129, 38, 0.15), 0 8px 10px -6px rgba(169, 129, 38, 0.1);
+}
+
+.shopify-glass-btn-active {
+  background-color: #A98126 !important;
+  color: #FFFFFF !important;
+  border-color: #A98126 !important;
+}
+
+.shopify-primary-btn {
+  background-color: #1F190F;
+  color: #FAF6EE;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid transparent;
+}
+
+.shopify-primary-btn:hover {
+  background-color: transparent;
+  color: #1F190F;
+  border-color: #1F190F;
+  transform: translateY(-1px);
+}
+
+.shopify-gold-glass {
+  background-color: rgba(169, 129, 38, 0.05);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(169, 129, 38, 0.15);
+}
+
+/* Custom scrollbars for category list and general layout */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
